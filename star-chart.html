@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,maximum-scale=1.0,user-scalable=no"/>
+<title>Star Chart</title>
+<!-- VERSION:20260415-012554 -->
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800;900&family=Nunito:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0d0d1a}
+body{font-family:'Nunito',sans-serif;color:#f1f5f9;overflow-x:hidden}
+:root{
+  --pink:#f472b6;--orange:#fb923c;--yellow:#facc15;
+  --green:#4ade80;--purple:#c084fc;--blue:#60a5fa;--red:#f87171;
+  --text:#f1f5f9;--muted:rgba(255,255,255,.4);
+  --card:rgba(255,255,255,.05);--bord:rgba(255,255,255,.09);--bg:#0d0d1a;
+}
+@keyframes confetti{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+@keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes slideUp{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(244,114,182,.5)}50%{box-shadow:0 0 0 10px rgba(244,114,182,0)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+#app{min-height:100vh;background:radial-gradient(ellipse at top,#1a0a2e,#0d0d1a 65%);padding-bottom:82px}
+.dots{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px);background-size:32px 32px}
+
+/* Header */
+.hdr{position:relative;z-index:1;padding:20px 18px 12px;display:flex;justify-content:space-between;align-items:flex-start}
+.logo{font-family:'Baloo 2',sans-serif;font-size:26px;font-weight:900;background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.date{font-size:12px;color:var(--muted);margin-top:3px}
+.ptsbadge{background:linear-gradient(135deg,#7c2d92,#be185d);border-radius:18px;padding:8px 16px;text-align:center;box-shadow:0 4px 20px rgba(190,24,93,.4)}
+.ptsbadge b{font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:900;display:block;line-height:1}
+.ptsbadge small{font-size:10px;color:rgba(255,255,255,.7)}
+
+/* Sections */
+.sec{position:relative;z-index:1;padding:0 16px}
+.lbl{font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin:14px 0 8px}
+
+/* Card */
+.card{background:var(--card);border:1px solid var(--bord);border-radius:20px;padding:14px 16px;margin-bottom:14px}
+
+/* Progress */
+.ptrack{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
+.pfill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--orange));transition:width .5s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 10px rgba(244,114,182,.5)}
+
+/* Week */
+.wrow{display:flex;align-items:center;gap:5px}
+.wdot{width:24px;height:24px;border-radius:50%;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* Slot tabs */
+.stabs{display:flex;gap:8px;margin-bottom:14px}
+.stab{flex:1;padding:10px 4px;border-radius:14px;border:1px solid var(--bord);cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;background:rgba(255,255,255,.04);color:var(--muted);text-align:center;-webkit-appearance:none}
+
+/* Task rows */
+.trow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;margin-bottom:10px;cursor:pointer;background:var(--card);border:1px solid var(--bord);user-select:none;-webkit-user-select:none;transition:border-color .2s,background .2s}
+.trow.done{background:linear-gradient(135deg,rgba(244,114,182,.15),rgba(251,146,60,.12));border-color:rgba(244,114,182,.35)}
+.chk{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);font-size:15px;transition:all .2s}
+.chk.done{background:linear-gradient(135deg,var(--pink),var(--orange));border:none;box-shadow:0 0 14px rgba(244,114,182,.45)}
+.chk.grace{animation:pulse 1s ease infinite}
+.tlbl{font-size:15px;font-weight:800}
+.tlbl.done{text-decoration:line-through;color:var(--muted)}
+.tsub{font-size:11px;margin-top:2px}
+.tpts{background:rgba(244,114,182,.12);border:1px solid rgba(244,114,182,.25);border-radius:10px;padding:3px 10px;font-size:13px;font-weight:800;color:var(--pink);flex-shrink:0}
+
+/* Prizes */
+.pcard{padding:14px 16px;border-radius:18px;margin-bottom:10px;background:var(--card);border:1px solid var(--bord)}
+.pcard.afford{background:rgba(250,204,21,.08);border-color:rgba(250,204,21,.3);cursor:pointer}
+.prow2{display:flex;align-items:center;gap:12px}
+.pmini{height:5px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:8px}
+.pmfill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--purple),var(--pink))}
+.clmbtn{background:linear-gradient(135deg,var(--yellow),var(--orange));border-radius:12px;padding:7px 14px;font-weight:900;font-size:13px;color:#000;border:none;cursor:pointer;font-family:inherit;flex-shrink:0}
+.balcard{background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.2);border-radius:20px;padding:16px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+
+/* Pending */
+.pendrow{background:rgba(251,146,60,.08);border:1px solid rgba(251,146,60,.25);border-radius:16px;padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.apprrow{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.25);border-radius:16px;padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+
+/* Inputs */
+.mcard{background:var(--card);border:1px solid var(--bord);border-radius:18px;padding:16px;margin-bottom:14px}
+.inp{background:rgba(255,255,255,.07);border:1px solid var(--bord);border-radius:10px;padding:10px 12px;color:var(--text);font-size:16px;outline:none;font-family:inherit;-webkit-appearance:none}
+.inp:focus{border-color:rgba(244,114,182,.5);background:rgba(255,255,255,.1)}
+input[type=number].inp{-moz-appearance:textfield}
+input[type=number].inp::-webkit-inner-spin-button,input[type=number].inp::-webkit-outer-spin-button{-webkit-appearance:none}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%23888' d='M5 6L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.irow{display:flex;gap:8px;margin-bottom:10px;align-items:stretch}
+.iico{width:52px;text-align:center;font-size:20px;padding:8px 4px;flex-shrink:0}
+.iflx{flex:1;min-width:0}
+.ipts{width:72px;flex-shrink:0}
+.icst{width:80px;flex-shrink:0}
+
+/* Buttons */
+.btn{border:none;border-radius:12px;padding:12px 18px;color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;-webkit-appearance:none;display:block;width:100%;margin-top:4px}
+.btn:active{opacity:.8}
+.bpurple{background:linear-gradient(135deg,#7c2d92,#be185d)}
+.bamber{background:linear-gradient(135deg,#b45309,#d97706)}
+.bteal{background:linear-gradient(135deg,#0f766e,#0d9488)}
+.bedit{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.25);border-radius:8px;padding:6px 12px;color:var(--blue);cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;flex-shrink:0;-webkit-appearance:none}
+.bdel{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:6px 10px;color:var(--red);cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;flex-shrink:0;-webkit-appearance:none}
+.bsave{background:linear-gradient(135deg,#7c2d92,#be185d);border:none;border-radius:10px;padding:10px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;flex:1}
+.bsavep{background:linear-gradient(135deg,#b45309,#d97706);border:none;border-radius:10px;padding:10px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;flex:1}
+.bcancel{background:rgba(255,255,255,.07);border:1px solid var(--bord);border-radius:10px;padding:10px;color:var(--muted);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;flex:1}
+.bappr{background:rgba(74,222,128,.15);border:1px solid rgba(74,222,128,.4);border-radius:10px;padding:7px 12px;color:var(--green);cursor:pointer;font-weight:800;font-size:13px;font-family:inherit;flex-shrink:0}
+.bdeny{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:7px 12px;color:var(--red);cursor:pointer;font-weight:800;font-size:13px;font-family:inherit;flex-shrink:0;margin-left:6px}
+.eact{display:flex;gap:8px;margin-top:10px}
+.ebox{background:rgba(244,114,182,.06);border:1px solid rgba(244,114,182,.25);border-radius:16px;padding:14px;margin-bottom:8px}
+.eboxp{background:rgba(250,204,21,.06);border:1px solid rgba(250,204,21,.25);border-radius:16px;padding:14px;margin-bottom:8px}
+
+/* Nav */
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(13,13,26,.97);backdrop-filter:blur(20px);border-top:1px solid var(--bord);z-index:100;padding-bottom:env(safe-area-inset-bottom,0px)}
+.nit{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0;cursor:pointer;gap:2px;color:var(--muted);font-size:11px;font-weight:800;position:relative;border:none;background:none;font-family:inherit;-webkit-appearance:none}
+.nit.on{color:var(--pink)}
+.nicon{font-size:22px;pointer-events:none}
+.ndot{position:absolute;top:8px;right:calc(50% - 18px);width:10px;height:10px;border-radius:50%;background:var(--orange);border:2px solid var(--bg)}
+
+/* Overlays */
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:200;pointer-events:none}
+.celbox{background:linear-gradient(135deg,#7c2d92,#be185d);border-radius:28px;padding:26px 38px;text-align:center;box-shadow:0 24px 60px rgba(190,24,93,.5);animation:popIn .3s cubic-bezier(.34,1.56,.64,1) both}
+.ceico{font-size:52px;animation:bounce .6s ease infinite}
+.cepts{font-family:'Baloo 2',sans-serif;font-size:26px;font-weight:900;margin-top:10px}
+.adbox{background:linear-gradient(135deg,#f59e0b,#ec4899);border-radius:28px;padding:24px 36px;text-align:center;box-shadow:0 24px 60px rgba(245,158,11,.5);animation:popIn .4s .15s cubic-bezier(.34,1.56,.64,1) both}
+
+/* Toast */
+#toast{position:fixed;top:22px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 20px;font-size:14px;font-weight:700;z-index:999;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;animation:slideUp .2s ease both;pointer-events:none}
+
+/* PIN */
+.pinbg{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:500;backdrop-filter:blur(10px)}
+.pinbox{background:#1a1a2e;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:28px 24px;width:290px;text-align:center}
+.pinbox.shake{animation:shake .4s ease}
+.pindots{display:flex;justify-content:center;gap:14px;margin-bottom:24px}
+.pindot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.15);transition:background .15s}
+.pindot.on{background:var(--pink)}
+.pingrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.pinkey{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:15px 0;font-size:20px;color:var(--text);cursor:pointer;font-family:inherit;font-weight:800;-webkit-appearance:none;width:100%}
+.pinkey:active{background:rgba(255,255,255,.18)}
+.pindel{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.3);color:var(--red);font-size:16px}
+.pincancel{background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;font-family:inherit;padding:4px 16px;margin-top:4px}
+
+/* Slot done */
+.sdone{border-radius:16px;padding:13px 18px;text-align:center;margin-top:8px;font-weight:800;font-size:15px}
+
+/* History bars */
+.hbars{display:flex;align-items:flex-end;gap:6px;height:68px;margin-bottom:8px}
+.hcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.hbar{width:100%;border-radius:6px;min-height:4px}
+.hlbl{font-size:10px;font-weight:700}
+.hn{font-size:10px;color:var(--muted)}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="dots"></div>
+
+<div class="hdr">
+  <div>
+    <div class="logo">⭐ Star Chart</div>
+    <div class="date" id="J_date"></div>
+  </div>
+  <div class="ptsbadge">
+    <b id="J_pts">✨ 0</b>
+    <small>points</small>
+  </div>
+</div>
+
+<div id="J_today"  class="sec"></div>
+<div id="J_prizes" class="sec hidden"></div>
+<div id="J_parent" class="sec hidden"></div>
+
+<!-- Celebrate -->
+<div id="J_cel" class="ov hidden"><div class="celbox">
+  <div class="ceico" id="J_celico">🌟</div>
+  <div class="cepts" id="J_celpts">+15 ✨</div>
+  <div style="font-size:14px;color:rgba(255,255,255,.7);margin-top:6px">Amazing! Keep going!</div>
+</div></div>
+
+<!-- All done -->
+<div id="J_alldone" class="ov hidden"><div class="adbox">
+  <div style="font-size:46px">🏆</div>
+  <div style="font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:900;margin-top:8px">ALL DONE TODAY!</div>
+  <div style="font-size:14px;color:rgba(255,255,255,.8);margin-top:4px">You crushed it! 🎉</div>
+</div></div>
+
+<!-- Confetti -->
+<div id="J_confetti" style="position:fixed;top:0;left:0;right:0;pointer-events:none;z-index:300"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- PIN Modal -->
+<div id="J_pin" class="pinbg hidden">
+  <div class="pinbox" id="J_pinbox">
+    <div style="font-size:28px;margin-bottom:6px">🔒</div>
+    <div style="font-family:'Baloo 2',sans-serif;font-size:18px;font-weight:800;margin-bottom:4px">Parent Area</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Enter 4-digit PIN</div>
+    <div class="pindots">
+      <div class="pindot" id="J_pd0"></div>
+      <div class="pindot" id="J_pd1"></div>
+      <div class="pindot" id="J_pd2"></div>
+      <div class="pindot" id="J_pd3"></div>
+    </div>
+    <div class="pingrid">
+      <button class="pinkey" onclick="PK('1')">1</button>
+      <button class="pinkey" onclick="PK('2')">2</button>
+      <button class="pinkey" onclick="PK('3')">3</button>
+      <button class="pinkey" onclick="PK('4')">4</button>
+      <button class="pinkey" onclick="PK('5')">5</button>
+      <button class="pinkey" onclick="PK('6')">6</button>
+      <button class="pinkey" onclick="PK('7')">7</button>
+      <button class="pinkey" onclick="PK('8')">8</button>
+      <button class="pinkey" onclick="PK('9')">9</button>
+      <div></div>
+      <button class="pinkey" onclick="PK('0')">0</button>
+      <button class="pinkey pindel" onclick="PK('del')">⌫</button>
+    </div>
+    <button class="pincancel" onclick="closePin()">Cancel</button>
+  </div>
+</div>
+
+<!-- Nav — using onclick directly, no delegation -->
+<nav>
+  <button class="nit on" id="J_nt" onclick="goTo('today')">
+    <span class="nicon">☀️</span>Today
+  </button>
+  <button class="nit" id="J_np" onclick="goTo('prizes')">
+    <span class="nicon">🏆</span>Prizes
+  </button>
+  <button class="nit" id="J_nm" onclick="navParent()">
+    <span class="nicon">🔒</span>Parent
+    <div class="ndot hidden" id="J_ndot"></div>
+  </button>
+</nav>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+var TODAY = new Date().toDateString();
+var SLOTS = ['Morning','Afternoon','Evening'];
+var SICO  = {Morning:'🌅',Afternoon:'☀️',Evening:'🌙'};
+var SCLR  = {Morning:'#facc15',Afternoon:'#fb923c',Evening:'#c084fc'};
+var DAYS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+var DEF_TASKS = [
+  {id:1,label:'Make bed',        icon:'🛏️',pts:15,slot:'Morning'},
+  {id:2,label:'Feed dog',        icon:'🐾',pts:15,slot:'Morning'},
+  {id:3,label:'Empty dishwasher',icon:'🍽️',pts:20,slot:'Morning'},
+  {id:4,label:'Tidy bedroom',    icon:'🧹',pts:20,slot:'Afternoon'},
+  {id:5,label:'Homework done',   icon:'📚',pts:30,slot:'Afternoon'},
+  {id:6,label:'Pack school bag', icon:'🎒',pts:15,slot:'Evening'},
+];
+var DEF_PRIZES = [
+  {id:1,label:'30 min TV',       icon:'📺',cost:50},
+  {id:2,label:'1 hr Gaming',     icon:'🎮',cost:100},
+  {id:3,label:'Movie night pick',icon:'🎬',cost:180},
+  {id:4,label:'Sleepover',       icon:'🌙',cost:300},
+  {id:5,label:'Special outing',  icon:'🎉',cost:450},
+];
+
+// In-memory fallback for file:// origins where localStorage is blocked
+var _mem = {};
+function ld(k,d){
+  try{
+    var v=localStorage.getItem(k);
+    return v?JSON.parse(v):(_mem[k]!==undefined?_mem[k]:d);
+  }catch(e){
+    return _mem[k]!==undefined?_mem[k]:d;
+  }
+}
+function sv(k,v){
+  _mem[k]=v;
+  try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}
+}
+
+var A = {
+  tasks:   ld('sc_tasks',  DEF_TASKS),
+  prizes:  ld('sc_prizes', DEF_PRIZES),
+  done:    ld('sc_done_'+TODAY, []),
+  locked:  ld('sc_lock_'+TODAY, {}),
+  pts:     ld('sc_pts', 0),
+  hist:    ld('sc_hist', {}),
+  pend:    ld('sc_pend', []),
+  pin:     (function(){try{return localStorage.getItem('sc_pin')||'1234';}catch(e){return _mem['sc_pin']||'1234';}})(),
+  view:    'today',
+  slot:    (function(){var h=new Date().getHours();return h<12?'Morning':h<17?'Afternoon':'Evening';}()),
+  unlocked:false,
+  etask:   null,
+  eprize:  null,
+};
+var graceT = {};
+var pinBuf = '';
+var pinCB  = null;
+
+// ── Persist ──────────────────────────────────────────────────────────────────
+function save(){
+  sv('sc_tasks',        A.tasks);
+  sv('sc_prizes',       A.prizes);
+  sv('sc_done_'+TODAY,  A.done);
+  sv('sc_lock_'+TODAY,  A.locked);
+  sv('sc_pts',          A.pts);
+  sv('sc_pend',         A.pend);
+  var h = {};
+  for(var k in A.hist) h[k] = A.hist[k];
+  h[TODAY] = {done:A.done.length, total:A.tasks.length};
+  A.hist = h;
+  sv('sc_hist', h);
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function G(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function gv(id){var el=G(id);return el?el.value.trim():'';}
+
+var _tt;
+function toast(msg){
+  var t=G('toast');t.textContent=msg;t.style.display='block';
+  clearTimeout(_tt);_tt=setTimeout(function(){t.style.display='none';},2600);
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render(){
+  save();
+  G('J_pts').textContent = '✨ '+A.pts;
+  G('J_date').textContent = 'v20260415-012554 · ' + new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  var np = A.pend.filter(function(r){return r.status==='pending';}).length;
+  G('J_ndot').classList.toggle('hidden', np===0);
+  if(A.view==='today')  drawToday();
+  if(A.view==='prizes') drawPrizes();
+  if(A.view==='parent') drawParent();
+}
+
+// ── TODAY ─────────────────────────────────────────────────────────────────────
+function drawToday(){
+  var el  = G('J_today');
+  var all = A.tasks.length;
+  var dn  = A.tasks.filter(function(t){return A.done.indexOf(t.id)>=0;}).length;
+  var pct = all ? Math.round(dn/all*100) : 0;
+
+  // Weekly
+  var ws=0, wdots='';
+  for(var i=0;i<7;i++){
+    var d=new Date(); d.setDate(d.getDate()-(6-i));
+    var k=d.toDateString();
+    var e=A.hist[k];
+    var has=(e&&e.done>0)||(k===TODAY&&A.done.length>0);
+    if(has)ws++;
+    var isT=k===TODAY;
+    var bg=isT?'linear-gradient(135deg,#f472b6,#fb923c)':has?'rgba(74,222,128,.2)':'rgba(255,255,255,.07)';
+    var col=(has||isT)?'#f1f5f9':'rgba(255,255,255,.35)';
+    var br=(has&&!isT)?'1px solid rgba(74,222,128,.4)':'none';
+    wdots+='<div class="wdot" style="background:'+bg+';color:'+col+';border:'+br+'">'+DAYS[d.getDay()][0]+'</div>';
+  }
+
+  // Slot tabs
+  var tabs='';
+  for(var si=0;si<3;si++){
+    var s=SLOTS[si];
+    var st=A.tasks.filter(function(t){return t.slot===s;});
+    var sd=st.filter(function(t){return A.done.indexOf(t.id)>=0;});
+    var act=A.slot===s;
+    var cl=SCLR[s];
+    var sty=act?'background:'+cl+'22;color:'+cl+';border-color:'+cl+'55':'';
+    tabs+='<button class="stab" style="'+sty+'" onclick="setSlot(\''+s+'\')">'
+      +'<div style="font-size:18px">'+SICO[s]+'</div>'
+      +'<div>'+s+'</div>'
+      +'<div style="font-size:11px;opacity:.7">'+sd.length+'/'+st.length+'</div>'
+      +'</button>';
+  }
+
+  // Tasks
+  var st2=A.tasks.filter(function(t){return t.slot===A.slot;});
+  var rows='', now=Date.now();
+  for(var ti=0;ti<Math.min(3,st2.length);ti++){
+    var t=st2[ti];
+    var isDone=A.done.indexOf(t.id)>=0;
+    var lat=A.locked[t.id];
+    var isLock=isDone&&lat&&(now-lat>5000);
+    var isGrace=isDone&&!isLock;
+    var sub='';
+    if(isGrace) sub='<div class="tsub" style="color:#facc15">Tap again to undo ↩️</div>';
+    if(isLock)  sub='<div class="tsub" style="color:rgba(74,222,128,.8)">✅ Locked in!</div>';
+    rows+='<div class="trow'+(isDone?' done':'')+'" onclick="toggleTask('+t.id+')" style="opacity:'+(isLock?.85:1)+'">'
+      +'<div class="chk'+(isDone?' done':'')+(isGrace?' grace':'')+'">'+( isDone?'✓':'' )+'</div>'
+      +'<span style="font-size:22px">'+t.icon+'</span>'
+      +'<div style="flex:1;min-width:0"><div class="tlbl'+(isDone?' done':'')+'">'+esc(t.label)+'</div>'+sub+'</div>'
+      +'<div class="tpts">+'+t.pts+'</div>'
+      +'</div>';
+  }
+  if(!st2.length) rows='<div style="text-align:center;color:var(--muted);padding:28px;font-size:14px">No '+A.slot+' tasks yet.<br>Add them in Parent 🔒</div>';
+  if(st2.length>3) rows+='<div style="text-align:center;font-size:13px;color:var(--muted);padding:6px 0">+'+(st2.length-3)+' more in '+A.slot+'</div>';
+
+  var allSlot=st2.length>0&&st2.every(function(t){return A.done.indexOf(t.id)>=0;});
+  var slotBanner=allSlot?'<div class="sdone" style="background:'+SCLR[A.slot]+'22;border:1px solid '+SCLR[A.slot]+'44;color:'+SCLR[A.slot]+'">'+SICO[A.slot]+' '+A.slot+' done! 🎉</div>':'';
+
+  el.innerHTML=
+    '<div class="card">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:8px">'
+        +'<span style="font-size:13px;font-weight:800;color:var(--muted)">Today\'s progress</span>'
+        +'<span style="font-size:13px;font-weight:800;color:var(--pink)">'+dn+'/'+all+' tasks</span>'
+      +'</div>'
+      +'<div class="ptrack"><div class="pfill" style="width:'+pct+'%"></div></div>'
+      +'<div class="wrow"><span style="font-size:12px;color:var(--muted);flex-shrink:0">Week:</span>'
+        +wdots
+        +'<span style="font-size:12px;color:var(--green);font-weight:800;margin-left:4px;flex-shrink:0">'+ws+'/7</span>'
+      +'</div>'
+    +'</div>'
+    +'<div class="stabs">'+tabs+'</div>'
+    +rows+slotBanner;
+
+  if(A.tasks.length>0 && A.tasks.every(function(t){return A.done.indexOf(t.id)>=0;})){
+    var ov=G('J_alldone'); ov.classList.remove('hidden');
+    fireConfetti();
+    setTimeout(function(){ov.classList.add('hidden');},2400);
+  }
+}
+
+// ── PRIZES ────────────────────────────────────────────────────────────────────
+function drawPrizes(){
+  var el=G('J_prizes');
+  var ws=0;
+  for(var i=0;i<7;i++){
+    var d=new Date(); d.setDate(d.getDate()-i);
+    var k=d.toDateString();
+    var e=A.hist[k];
+    if((e&&e.done>0)||(k===TODAY&&A.done.length>0))ws++;
+  }
+  var h='<div class="balcard">'
+    +'<div><div style="font-size:13px;color:var(--muted)">Balance</div>'
+    +'<div style="font-family:\'Baloo 2\',sans-serif;font-size:34px;font-weight:900;color:var(--yellow);line-height:1">✨ '+A.pts+'</div></div>'
+    +'<div style="text-align:right"><div style="font-size:13px;color:var(--muted)">This week</div>'
+    +'<div style="font-size:18px;font-weight:800;color:var(--green)">'+ws+'/7 ✅</div></div>'
+    +'</div>';
+
+  var pending=A.pend.filter(function(r){return r.status==='pending';});
+  var approved=A.pend.filter(function(r){return r.status==='approved';});
+  if(pending.length){
+    h+='<div class="lbl" style="color:var(--orange)">⏳ Waiting for parent</div>';
+    pending.forEach(function(r){
+      h+='<div class="pendrow"><span style="font-size:24px">'+r.icon+'</span>'
+        +'<div style="flex:1"><div style="font-weight:800">'+esc(r.label)+'</div>'
+        +'<div style="font-size:12px;color:var(--muted)">Pending…</div></div>'
+        +'<span style="color:var(--orange);font-size:12px;font-weight:700">⏳</span></div>';
+    });
+  }
+  if(approved.length){
+    h+='<div class="lbl" style="color:var(--green)">✅ Approved!</div>';
+    approved.forEach(function(r){
+      h+='<div class="apprrow"><span style="font-size:24px">'+r.icon+'</span>'
+        +'<div style="flex:1;font-weight:800">'+esc(r.label)+'</div><span style="font-size:20px">🎉</span></div>';
+    });
+  }
+  h+='<div class="lbl" style="color:var(--purple)">🏆 Prizes</div>';
+  A.prizes.forEach(function(p){
+    var can=A.pts>=p.cost;
+    var pct2=Math.min(100,Math.round(A.pts/p.cost*100));
+    h+='<div class="pcard'+(can?' afford':'')+'">'
+      +'<div class="prow2"><span style="font-size:26px">'+p.icon+'</span>'
+      +'<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">'+esc(p.label)+'</div>'
+      +'<div style="font-size:13px;color:var(--yellow);font-weight:700">'+p.cost+' pts</div></div>'
+      +(can?'<button class="clmbtn" onclick="claimPrize('+p.id+')">Claim!</button>'
+          :'<div style="font-size:12px;color:var(--muted);text-align:right">Need<br>'+(p.cost-A.pts)+' more</div>')
+      +'</div>'
+      +(!can?'<div class="pmini"><div class="pmfill" style="width:'+pct2+'%"></div></div>':'')
+      +'</div>';
+  });
+  el.innerHTML=h;
+}
+
+// ── PARENT ────────────────────────────────────────────────────────────────────
+function drawParent(){
+  var el=G('J_parent');
+  var h='';
+
+  // Approvals
+  var pending=A.pend.filter(function(r){return r.status==='pending';});
+  if(pending.length){
+    h+='<div class="lbl" style="color:var(--orange)">⏳ Prize Approvals</div>';
+    pending.forEach(function(r){
+      h+='<div class="pendrow"><span style="font-size:24px">'+r.icon+'</span>'
+        +'<div style="flex:1"><div style="font-weight:800">'+esc(r.label)+'</div>'
+        +'<div style="font-size:12px;color:var(--muted)">'+r.cost+' pts</div></div>'
+        +'<button class="bappr" onclick="approveR('+r.id+')">✓ Allow</button>'
+        +'<button class="bdeny" onclick="denyR('+r.id+')">✗ Deny</button>'
+        +'</div>';
+    });
+  }
+
+  // History
+  h+='<div class="lbl" style="color:var(--blue)">📅 Last 7 Days</div>';
+  h+='<div class="card"><div class="hbars">';
+  for(var i=0;i<7;i++){
+    var d=new Date(); d.setDate(d.getDate()-(6-i));
+    var k=d.toDateString();
+    var e=A.hist[k]||{done:0,total:A.tasks.length};
+    var ratio=e.total?e.done/e.total:0;
+    var hpx=Math.max(4,Math.round(ratio*52));
+    var isT=k===TODAY;
+    var bg=isT?'linear-gradient(180deg,#f472b6,#fb923c)':ratio>0?'rgba(96,165,250,.5)':'rgba(255,255,255,.08)';
+    h+='<div class="hcol">'
+      +'<div class="hn">'+( e.done||0 )+'</div>'
+      +'<div class="hbar" style="height:'+hpx+'px;background:'+bg+'"></div>'
+      +'<div class="hlbl" style="color:'+(isT?'#f472b6':'var(--muted)')+'">'+DAYS[d.getDay()]+'</div>'
+      +'</div>';
+  }
+  h+='</div><div style="text-align:center;font-size:12px;color:var(--muted)">Tasks per day</div></div>';
+
+  // ── ADD TASK ──
+  h+='<div class="lbl" style="color:var(--pink)">＋ Add Task</div>';
+  h+='<div class="mcard">'
+    +'<div class="irow">'
+      +'<input id="nt_ico" class="inp iico" value="✅" maxlength="2"/>'
+      +'<input id="nt_lbl" class="inp iflx" placeholder="Task name…"/>'
+    +'</div>'
+    +'<div class="irow">'
+      +'<select id="nt_slt" class="inp iflx">'
+        +'<option value="Morning">🌅 Morning</option>'
+        +'<option value="Afternoon">☀️ Afternoon</option>'
+        +'<option value="Evening">🌙 Evening</option>'
+      +'</select>'
+      +'<input id="nt_pts" class="inp ipts" type="number" min="1" max="500" value="15" placeholder="pts"/>'
+    +'</div>'
+    +'<button class="btn bpurple" onclick="addTask()">＋ Add Task</button>'
+    +'</div>';
+
+  // ── TASK LIST ──
+  h+='<div class="lbl" style="color:var(--muted)">Current Tasks</div>';
+  for(var si=0;si<3;si++){
+    var s=SLOTS[si];
+    var sts=A.tasks.filter(function(t){return t.slot===s;});
+    if(!sts.length) continue;
+    h+='<div style="font-size:13px;font-weight:800;color:'+SCLR[s]+';margin:6px 0 6px">'+SICO[s]+' '+s+'</div>';
+    for(var ti=0;ti<sts.length;ti++){
+      var t=sts[ti];
+      if(A.etask===t.id){
+        h+='<div class="ebox">'
+          +'<div class="irow">'
+            +'<input id="et_ico" class="inp iico" value="'+esc(t.icon)+'" maxlength="2"/>'
+            +'<input id="et_lbl" class="inp iflx" value="'+esc(t.label)+'"/>'
+          +'</div>'
+          +'<div class="irow">'
+            +'<select id="et_slt" class="inp iflx">'
+              +'<option value="Morning"'+(t.slot==='Morning'?' selected':'')+'>🌅 Morning</option>'
+              +'<option value="Afternoon"'+(t.slot==='Afternoon'?' selected':'')+'>☀️ Afternoon</option>'
+              +'<option value="Evening"'+(t.slot==='Evening'?' selected':'')+'>🌙 Evening</option>'
+            +'</select>'
+            +'<input id="et_pts" class="inp ipts" type="number" min="1" max="500" value="'+t.pts+'"/>'
+          +'</div>'
+          +'<div class="eact">'
+            +'<button class="bsave"  onclick="saveTask('+t.id+')">💾 Save</button>'
+            +'<button class="bcancel" onclick="cancelEdit()">Cancel</button>'
+            +'<button class="bdel"   onclick="delTask('+t.id+')">✕</button>'
+          +'</div>'
+        +'</div>';
+      } else {
+        h+='<div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;margin-bottom:6px;background:var(--card);border:1px solid var(--bord)">'
+          +'<span style="font-size:18px">'+t.icon+'</span>'
+          +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">'+esc(t.label)+'</div>'
+          +'<div style="font-size:11px;color:var(--muted)">'+SICO[t.slot]+' '+t.slot+' · '+t.pts+' pts</div></div>'
+          +'<button class="bedit" onclick="startET('+t.id+')">✏️</button>'
+          +'<button class="bdel"  onclick="delTask('+t.id+')" style="margin-left:4px">✕</button>'
+        +'</div>';
+      }
+    }
+  }
+  if(!A.tasks.length) h+='<div style="text-align:center;color:var(--muted);padding:14px;font-size:14px">No tasks yet.</div>';
+
+  // ── ADD PRIZE ──
+  h+='<div class="lbl" style="color:var(--yellow);margin-top:8px">🏆 Add Prize</div>';
+  h+='<div class="mcard">'
+    +'<div class="irow">'
+      +'<input id="np_ico" class="inp iico" value="🎁" maxlength="2"/>'
+      +'<input id="np_lbl" class="inp iflx" placeholder="Prize name…"/>'
+      +'<input id="np_cst" class="inp icst" type="number" min="1" value="100" placeholder="pts"/>'
+    +'</div>'
+    +'<button class="btn bamber" onclick="addPrize()">＋ Add Prize</button>'
+    +'</div>';
+
+  // ── PRIZE LIST ──
+  h+='<div class="lbl" style="color:var(--muted)">Current Prizes</div>';
+  for(var pi=0;pi<A.prizes.length;pi++){
+    var p=A.prizes[pi];
+    if(A.eprize===p.id){
+      h+='<div class="eboxp">'
+        +'<div class="irow">'
+          +'<input id="ep_ico" class="inp iico" value="'+esc(p.icon)+'" maxlength="2"/>'
+          +'<input id="ep_lbl" class="inp iflx" value="'+esc(p.label)+'"/>'
+          +'<input id="ep_cst" class="inp icst" type="number" min="1" value="'+p.cost+'"/>'
+        +'</div>'
+        +'<div class="eact">'
+          +'<button class="bsavep" onclick="savePrize('+p.id+')">💾 Save</button>'
+          +'<button class="bcancel" onclick="cancelEdit()">Cancel</button>'
+          +'<button class="bdel"   onclick="delPrize('+p.id+')">✕</button>'
+        +'</div>'
+      +'</div>';
+    } else {
+      h+='<div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;margin-bottom:6px;background:var(--card);border:1px solid var(--bord)">'
+        +'<span style="font-size:18px">'+p.icon+'</span>'
+        +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">'+esc(p.label)+'</div>'
+        +'<div style="font-size:11px;color:var(--muted)">'+p.cost+' pts</div></div>'
+        +'<button class="bedit" onclick="startEP('+p.id+')">✏️</button>'
+        +'<button class="bdel"  onclick="delPrize('+p.id+')" style="margin-left:4px">✕</button>'
+      +'</div>';
+    }
+  }
+  if(!A.prizes.length) h+='<div style="text-align:center;color:var(--muted);padding:14px;font-size:14px">No prizes yet.</div>';
+
+  // ── CHANGE PIN ──
+  h+='<div class="lbl" style="color:var(--muted);margin-top:8px">🔑 Change PIN</div>';
+  h+='<div class="mcard">'
+    +'<div style="font-size:13px;color:var(--muted);margin-bottom:10px">Enter new 4-digit PIN twice to update it.</div>'
+    +'<div class="irow">'
+      +'<input id="cp_new" class="inp iflx" type="password" inputmode="numeric" maxlength="4" placeholder="New PIN" style="text-align:center;letter-spacing:6px;font-size:20px"/>'
+      +'<input id="cp_cfm" class="inp iflx" type="password" inputmode="numeric" maxlength="4" placeholder="Confirm" style="text-align:center;letter-spacing:6px;font-size:20px"/>'
+    +'</div>'
+    +'<button class="btn bteal" onclick="changePin()">🔑 Update PIN</button>'
+    +'</div>';
+
+  h+='<div style="height:12px"></div>';
+  el.innerHTML = h;
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────────
+function toggleTask(id){
+  var t=A.tasks.filter(function(x){return x.id===id;})[0];
+  if(!t) return;
+  var isDone=A.done.indexOf(id)>=0;
+  var lat=A.locked[id];
+  var isLock=isDone&&lat&&(Date.now()-lat>5000);
+  if(isDone){
+    if(isLock){toast('✅ Locked in! Great job.');return;}
+    A.done=A.done.filter(function(x){return x!==id;});
+    A.pts=Math.max(0,A.pts-t.pts);
+    delete A.locked[id];
+    if(graceT[id])clearTimeout(graceT[id]);
+    render(); return;
+  }
+  A.done=A.done.concat([id]);
+  A.pts+=t.pts;
+  A.locked[id]=Date.now();
+  graceT[id]=setTimeout(function(){drawToday();},5100);
+  showCel(t); render();
+}
+function setSlot(s){A.slot=s;drawToday();}
+function claimPrize(id){
+  var p=A.prizes.filter(function(x){return x.id===id;})[0];
+  if(!p||A.pts<p.cost)return;
+  A.pend=A.pend.concat([{id:Date.now(),prizeId:p.id,label:p.label,icon:p.icon,cost:p.cost,status:'pending'}]);
+  A.pts-=p.cost;
+  toast('📨 Sent to parent!'); render();
+}
+function approveR(rid){
+  A.pend=A.pend.map(function(r){return r.id===rid?{id:r.id,prizeId:r.prizeId,label:r.label,icon:r.icon,cost:r.cost,status:'approved'}:r;});
+  toast('✅ Prize approved!'); render();
+}
+function denyR(rid){
+  var r=A.pend.filter(function(x){return x.id===rid;})[0];
+  if(r)A.pts+=r.cost;
+  A.pend=A.pend.map(function(x){return x.id===rid?{id:x.id,prizeId:x.prizeId,label:x.label,icon:x.icon,cost:x.cost,status:'denied'}:x;});
+  toast('❌ Denied. Points refunded.'); render();
+}
+
+// Tasks
+function addTask(){
+  var lbl=gv('nt_lbl'); if(!lbl){toast('Enter a task name.');return;}
+  var ico=gv('nt_ico')||'✅';
+  var slt=gv('nt_slt')||'Morning';
+  var pts=parseInt(gv('nt_pts'))||15;
+  A.tasks=A.tasks.concat([{id:Date.now(),label:lbl,icon:ico,pts:pts,slot:slt}]);
+  toast('✅ Task added!'); render();
+}
+function startET(id){A.etask=id;A.eprize=null;drawParent();}
+function cancelEdit(){A.etask=null;A.eprize=null;drawParent();}
+function saveTask(id){
+  var lbl=gv('et_lbl'); if(!lbl){toast('Task name cannot be empty.');return;}
+  var ico=gv('et_ico')||'✅';
+  var slt=gv('et_slt')||'Morning';
+  var pts=parseInt(gv('et_pts'))||15;
+  A.tasks=A.tasks.map(function(t){return t.id===id?{id:id,label:lbl,icon:ico,pts:pts,slot:slt}:t;});
+  A.etask=null;
+  toast('✅ Task updated!'); render();
+}
+function delTask(id){
+  A.tasks=A.tasks.filter(function(t){return t.id!==id;});
+  A.done=A.done.filter(function(x){return x!==id;});
+  A.etask=null;
+  toast('Task removed.'); render();
+}
+
+// Prizes
+function addPrize(){
+  var lbl=gv('np_lbl'); if(!lbl){toast('Enter a prize name.');return;}
+  var ico=gv('np_ico')||'🎁';
+  var cst=parseInt(gv('np_cst'))||100;
+  A.prizes=A.prizes.concat([{id:Date.now(),label:lbl,icon:ico,cost:cst}]);
+  toast('✅ Prize added!'); render();
+}
+function startEP(id){A.eprize=id;A.etask=null;drawParent();}
+function savePrize(id){
+  var lbl=gv('ep_lbl'); if(!lbl){toast('Prize name cannot be empty.');return;}
+  var ico=gv('ep_ico')||'🎁';
+  var cst=parseInt(gv('ep_cst'))||50;
+  A.prizes=A.prizes.map(function(p){return p.id===id?{id:id,label:lbl,icon:ico,cost:cst}:p;});
+  A.eprize=null;
+  toast('✅ Prize updated!'); render();
+}
+function delPrize(id){
+  A.prizes=A.prizes.filter(function(p){return p.id!==id;});
+  A.eprize=null;
+  toast('Prize removed.'); render();
+}
+
+// PIN change
+function changePin(){
+  var p1=gv('cp_new'), p2=gv('cp_cfm');
+  if(!/^\d{4}$/.test(p1)){toast('PIN must be exactly 4 digits.');return;}
+  if(p1!==p2){toast('PINs do not match. Try again.');return;}
+  A.pin=p1;
+  _mem['sc_pin']=p1; try{localStorage.setItem('sc_pin',p1);}catch(e){}
+  G('cp_new').value=''; G('cp_cfm').value='';
+  toast('🔑 PIN updated to '+p1+'!');
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function goTo(v){
+  if(A.view==='parent' && v!=='parent'){
+    A.unlocked=false; A.etask=null; A.eprize=null;
+  }
+  A.view=v;
+  G('J_today') .classList.toggle('hidden', v!=='today');
+  G('J_prizes').classList.toggle('hidden', v!=='prizes');
+  G('J_parent').classList.toggle('hidden', v!=='parent');
+  G('J_nt').classList.toggle('on', v==='today');
+  G('J_np').classList.toggle('on', v==='prizes');
+  G('J_nm').classList.toggle('on', v==='parent');
+  render();
+}
+
+function navParent(){
+  if(A.unlocked){ goTo('parent'); return; }
+  openPin(function(){ A.unlocked=true; goTo('parent'); });
+}
+
+// ── PIN ───────────────────────────────────────────────────────────────────────
+function openPin(cb){
+  pinBuf=''; pinCB=cb; updDots();
+  G('J_pin').classList.remove('hidden');
+}
+function closePin(){
+  G('J_pin').classList.add('hidden');
+  pinBuf=''; pinCB=null;
+}
+function PK(k){
+  if(k==='del'){ pinBuf=pinBuf.slice(0,-1); updDots(); return; }
+  if(pinBuf.length>=4) return;
+  pinBuf+=k; updDots();
+  if(pinBuf.length===4){
+    if(pinBuf===A.pin){
+      var cb=pinCB;   // capture BEFORE closePin nulls it
+      closePin();
+      if(cb) cb();
+    } else {
+      var bx=G('J_pinbox');
+      bx.classList.add('shake');
+      setTimeout(function(){ bx.classList.remove('shake'); }, 420);
+      pinBuf=''; updDots();
+    }
+  }
+}
+function updDots(){
+  for(var i=0;i<4;i++) G('J_pd'+i).classList.toggle('on', i<pinBuf.length);
+}
+
+// ── CELEBRATION ───────────────────────────────────────────────────────────────
+function showCel(t){
+  G('J_celico').textContent=t.icon;
+  G('J_celpts').textContent='+'+t.pts+' ✨';
+  var ov=G('J_cel'); ov.classList.remove('hidden');
+  fireConfetti();
+  setTimeout(function(){ov.classList.add('hidden');},1600);
+}
+function fireConfetti(){
+  var c=G('J_confetti'); c.innerHTML='';
+  var cls=['#f472b6','#fb923c','#facc15','#4ade80','#60a5fa','#c084fc'];
+  for(var i=0;i<22;i++){
+    var e=document.createElement('div');
+    var sz=8+(i%4)*3;
+    e.style.cssText='position:absolute;left:'+(4+i*4.3)+'%;top:-12px;'
+      +'width:'+sz+'px;height:'+sz+'px;border-radius:'+(i%3===0?'50%':'3px')+';'
+      +'background:'+cls[i%6]+';animation:confetti 1.5s '+(i*0.055).toFixed(2)+'s ease-in forwards';
+    c.appendChild(e);
+  }
+  setTimeout(function(){c.innerHTML='';},1900);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
